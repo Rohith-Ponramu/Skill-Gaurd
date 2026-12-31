@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feature/*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --all-extras --python ${{ matrix.python-version }}
+
+      - name: Run ruff lint
+        run: uv run --python ${{ matrix.python-version }} ruff check .
+
+      - name: Run ruff format check
+        run: uv run --python ${{ matrix.python-version }} ruff format --check .
+
+      - name: Run mypy
+        run: uv run --python ${{ matrix.python-version }} mypy skillguard
+
+      - name: Run pytest
+        run: uv run --python ${{ matrix.python-version }} pytest
